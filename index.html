@@ -21,6 +21,15 @@
 </main>
 <div class="overlay" id="overlay" onclick="if(event.target===this)closeBet()"><section class="modal"><div class="modalhead" id="modalTitle">WinGo 30sec<div class="chosen" id="chosen">Select Big</div></div><div class="modalbody"><div class="fieldrow"><span class="label">Balance</span><div class="chips"><button class="chip active" onclick="chooseStake(1,this)">1</button><button class="chip" onclick="chooseStake(10,this)">10</button><button class="chip" onclick="chooseStake(100,this)">100</button><button class="chip" onclick="chooseStake(1000,this)">1000</button></div></div><div class="fieldrow"><span class="label">Quantity</span><div class="qty"><button onclick="changeQty(-1)">−</button><strong id="qty">1</strong><button onclick="changeQty(1)">+</button></div></div><div class="multis" id="modalMultipliers"><button class="active" onclick="setModalMultiplier(1,this)">X1</button><button onclick="setModalMultiplier(5,this)">X5</button><button onclick="setModalMultiplier(10,this)">X10</button><button onclick="setModalMultiplier(20,this)">X20</button><button onclick="setModalMultiplier(50,this)">X50</button><button onclick="setModalMultiplier(100,this)">X100</button></div><div class="agree"><input type="checkbox" id="agree" checked> I understand this is a virtual-credit demo.</div></div><div class="modalfoot"><button class="cancel" onclick="closeBet()">Cancel</button><button class="confirm" id="confirmBtn" onclick="confirmBet()">Confirm · 1 credit</button></div></section></div><div class="toast" id="toast"></div><div class="resultflash" id="resultflash"><div class="resultcard" id="resultcard"><div class="resultemoji" id="resultemoji">🎉</div><div class="resulttitle" id="resulttitle">Congratulations!</div><div class="resultdetail" id="resultdetail"></div><button onclick="closeResult()">Continue</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ 
+<script>
+const SUPABASE_URL = "https://ucudfvgoqyjspbrjjoof.supabase.co/rest/v1/";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_WAsGz3OfnirT7jQg-dDong_lqOGr5VO";
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+</script>
 <script>
 const $=id=>document.getElementById(id);let round=Number(localStorage.getItem('selectedRound'))||30,choice='Big',stake=1,qty=1,mult=1,historyPage=0,historyTab='game',selectedNum=null;let state;
 function load(){try{state=JSON.parse(localStorage.getItem('bdgVirtualDemoV2'))}catch(e){}if(!state)state={balance:10000,history:[],myBets:[]};state.history=state.history||[];state.myBets=state.myBets||[];save()}
