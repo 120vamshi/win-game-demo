@@ -54,5 +54,5 @@ function renderChartAnalysis(){
  return html;
 }
 function resetDemo(){if(confirm('Reset wallet to 10,000 demo credits and clear demo history?')){state={balance:10000,history:[],myBets:[]};save();drawRecent();renderHistory();showToast('Demo reset complete')}}let toastTimer;function showToast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2200)}
-load();drawNumbers();drawRecent();renderHistory();let lastPeriod=periodInfo().period;setInterval(()=>{let p=periodInfo();drawClock();if(p.period!==lastPeriod){settle(lastPeriod);lastPeriod=p.period}},250);drawClock();
+load();drawNumbers();drawRecent();let lastPeriod=periodInfo().period;setRound(round,document.querySelectorAll('.tab')[round===30?0:round===60?1:round===180?2:3]);setInterval(()=>{let p=periodInfo();drawClock();if(p.period!==lastPeriod){settle(lastPeriod);lastPeriod=p.period}},250);drawClock();
 </script></body></html>
