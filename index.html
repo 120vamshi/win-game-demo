@@ -34,6 +34,53 @@ const supabaseClient = window.supabase.createClient(
 const $=id=>document.getElementById(id);let round=Number(localStorage.getItem('selectedRound'))||30,choice='Big',stake=1,qty=1,mult=1,historyPage=0,historyTab='game',selectedNum=null;let state;
 function load(){try{state=JSON.parse(localStorage.getItem('bdgVirtualDemoV2'))}catch(e){}if(!state)state={balance:10000,history:[],myBets:[]};state.history=state.history||[];state.myBets=state.myBets||[];save()}
 function save(){localStorage.setItem('bdgVirtualDemoV2',JSON.stringify(state));$('balance').textContent=Number(state.balance).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+ 
+async function saveSharedHistory(h) {
+  const { error } = await supabaseClient
+    .from('game_history')
+    .upsert({
+      period: h.period,
+      round_seconds: Number(h.round),
+      number: h.number,
+      size: h.size,
+      color: h.color
+    }, {
+      onConflict: 'period,round_seconds'
+    });
+
+  if (error) {
+    console.error('Shared history save failed:', error.message);
+  }
+}
+
+async function loadSharedHistory() {
+  const { data, error } = await supabaseClient
+    .from('game_history')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(500);
+
+  if (error) {
+    console.error('Shared history load failed:', error.message);
+    return;
+  }
+
+  if (data) {
+    state.history = data.map(item => ({
+      period: item.period,
+      round: item.round_seconds,
+      number: item.number,
+      size: item.size,
+      color: item.color,
+      time: new Date(item.created_at).toLocaleTimeString()
+    }));
+
+    save();
+    drawRecent();
+    renderHistory();
+  }
+}
+
 function refreshBalance() { try { const saved=JSON.parse(localStorage.getItem('bdgVirtualDemoV2')); if(saved && Number.isFinite(Number(saved.balance))) state.balance=Number(saved.balance); } catch(e){} save(); showToast('Wallet balance refreshed'); }
 function fmtTime(sec){sec=Math.max(0,sec);return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}
 function closeResult(){$('resultflash').classList.remove('show')}
@@ -44,7 +91,7 @@ function drawClock(){let p=periodInfo();$('countdown').textContent=fmtTime(p.rem
 function colorFor(n){return n===0?'mix0':n===5?'mix5':n%2===0?'r':'g'}function labelColor(n){return n===0?'Red, Violet':n===5?'Green, Violet':n%2===0?'Red':'Green'}function colorWin(type,n){if(type==='Green')return n===5||(n%2===1&&n!==5);if(type==='Red')return n===0||(n%2===0&&n!==0);if(type==='Violet')return n===0||n===5;return false}
 function drawNumbers(){let g=$('numberGrid');g.innerHTML='';for(let i=0;i<10;i++){let b=document.createElement('button');b.className='num '+colorFor(i)+(selectedNum===i?' selected':'');b.innerHTML='<span class="digit '+colorFor(i)+'">'+i+'</span><span class="odds">x9</span>';b.onclick=()=>{selectedNum=i;openBet('Number '+i)};g.appendChild(b)}}
 function drawRecent(){let el=$('recentBalls');el.innerHTML='';state.history.slice(0,5).forEach(h=>{let s=document.createElement('span');s.className='ball '+colorFor(h.number);s.textContent=h.number;el.appendChild(s)})}
-function settle(closedPeriod){if(state.lastSettled===closedPeriod)return;state.lastSettled=closedPeriod;let num=Math.floor(Math.random()*10),h={period:closedPeriod,round:round,number:num,size:num>=5?'Big':'Small',color:labelColor(num),time:new Date().toLocaleTimeString()};state.history.unshift(h);state.history=state.history.slice(0,500);state.myBets.forEach(b=>{if(b.period===closedPeriod&&!b.settled){let odds=b.type==='Big'||b.type==='Small'?2:b.type==='Green'||b.type==='Red'?2:b.type==='Violet'?4.5:b.type.startsWith('Number ')?9:0;let won=b.type==='Big'?num>=5:b.type==='Small'?num<5:['Green','Red','Violet'].includes(b.type)?colorWin(b.type,num):b.type==='Number '+num; b.settled=true;b.result=num;if(won){b.returned=+(b.amount*odds*.98).toFixed(2);b.gross=+(b.amount*odds).toFixed(2);b.outcome='WIN';state.balance+=b.returned;b.profit=+(b.returned-b.amount).toFixed(2);if(!b.notified){showResult(true,b,b.type,num);b.notified=true}}else{b.outcome='LOSS';b.returned=0;b.profit=-b.amount;if(!b.notified){showResult(false,b,b.type,num);b.notified=true}}}});save();drawRecent();renderHistory()}
+function settle(closedPeriod){if(state.lastSettled===closedPeriod)return;state.lastSettled=closedPeriod;let num=Math.floor(Math.random()*10),h={period:closedPeriod,round:round,number:num,size:num>=5?'Big':'Small',color:labelColor(num),time:new Date().toLocaleTimeString()};state.history.unshift(h);state.history=state.history.slice(0,500);saveSharedHistory(h);state.myBets.forEach(b=>{if(b.period===closedPeriod&&!b.settled){let odds=b.type==='Big'||b.type==='Small'?2:b.type==='Green'||b.type==='Red'?2:b.type==='Violet'?4.5:b.type.startsWith('Number ')?9:0;let won=b.type==='Big'?num>=5:b.type==='Small'?num<5:['Green','Red','Violet'].includes(b.type)?colorWin(b.type,num):b.type==='Number '+num; b.settled=true;b.result=num;if(won){b.returned=+(b.amount*odds*.98).toFixed(2);b.gross=+(b.amount*odds).toFixed(2);b.outcome='WIN';state.balance+=b.returned;b.profit=+(b.returned-b.amount).toFixed(2);if(!b.notified){showResult(true,b,b.type,num);b.notified=true}}else{b.outcome='LOSS';b.returned=0;b.profit=-b.amount;if(!b.notified){showResult(false,b,b.type,num);b.notified=true}}}});save();drawRecent();renderHistory()}
 function openBet(type){if(periodInfo().rem<=5){showToast('Betting closed for the last 5 seconds.');return}choice=type;stake=1;qty=1;mult=1;$('chosen').textContent='Select '+type;$('modalTitle').childNodes[0].textContent='WinGo '+(round===30?'30sec':round===60?'1Min':round===180?'3Min':'5Min');$('qty').textContent=qty;document.querySelectorAll('.chip').forEach((b,i)=>b.classList.toggle('active',i===0));document.querySelectorAll('#modalMultipliers button').forEach((b,i)=>b.classList.toggle('active',i===0));updateConfirm();$('overlay').classList.add('show')}
 function closeBet(){$('overlay').classList.remove('show')}function chooseStake(n,el){stake=n;document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('active',b===el));updateConfirm()}function changeQty(d){qty=Math.max(1,Math.min(999,qty+d));$('qty').textContent=qty;updateConfirm()}function setModalMultiplier(n,el){mult=n;document.querySelectorAll('#modalMultipliers button').forEach(b=>b.classList.toggle('active',b===el));updateConfirm()}function updateConfirm(){let amount=stake*qty*mult;$('confirmBtn').textContent='Confirm · '+amount.toLocaleString()+' credits'}
 
