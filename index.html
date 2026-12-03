@@ -155,5 +155,37 @@ function renderChartAnalysis(){
  return html;
 }
 function resetDemo(){if(confirm('Reset wallet to 10,000 demo credits and clear demo history?')){state={balance:10000,history:[],myBets:[]};save();drawRecent();renderHistory();showToast('Demo reset complete')}}let toastTimer;function showToast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2200)}
+
+async function showBetsLogin() {
+  const panel = document.createElement('div');
+  panel.style.cssText = 'padding:15px;background:#292929;color:white;margin:10px;border-radius:10px';
+  panel.innerHTML = `
+    <h3>My Bets Login</h3>
+    <input id="betsEmail" type="email" placeholder="Email" style="padding:10px;margin:5px">
+    <input id="betsPassword" type="password" placeholder="Password" style="padding:10px;margin:5px">
+    <button id="betsLoginButton">Login</button>
+    <p id="betsLoginStatus"></p>
+  `;
+  document.body.prepend(panel);
+
+  document.getElementById('betsLoginButton').onclick = async () => {
+    const email = document.getElementById('betsEmail').value.trim();
+    const password = document.getElementById('betsPassword').value;
+    const status = document.getElementById('betsLoginStatus');
+
+    status.textContent = 'Logging in...';
+
+    const { error } = await supabaseClient.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    status.textContent = error
+      ? 'Login failed: ' + error.message
+      : 'Login successful!';
+  };
+}
+showBetsLogin();
+
 load();loadSharedHistory();drawNumbers();drawRecent();let lastPeriod=periodInfo().period;setRound(round,document.querySelectorAll('.tab')[round===30?0:round===60?1:round===180?2:3]);setInterval(()=>{let p=periodInfo();drawClock();if(p.period!==lastPeriod){settle(lastPeriod);lastPeriod=p.period}},250);drawClock();
 </script></body></html>
